@@ -1,0 +1,46 @@
+name: redis-lab
+services:
+  redis-lab:
+    image: redis-lab:latest
+    build: .
+    environment:
+      PORT: "3200"
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?請在 .env 設定 REDIS_PASSWORD}
+      RATE_LIMIT: ${RATE_LIMIT:-10}
+      RATE_WINDOW_SECONDS: ${RATE_WINDOW_SECONDS:-10}
+    # 只綁定本機
+    ports: ["127.0.0.1:3200:3200"]
+    # 刻意不等 Redis 就緒：Redis 沒起來時網站也要能運作（Fail-Open）
+    depends_on: [redis]
+    restart: unless-stopped
+    init: true
+    mem_limit: 128m
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+
+  redis:
+    image: redis:7-alpine
+    user: redis
+    # 沒有 ports：只有這個專案的容器連得到
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?請在 .env 設定 REDIS_PASSWORD}
+      # redis-cli 會自動使用，手動觀察時不必輸入密碼
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    # 密碼寫進容器內的設定檔，不放在啟動參數，避免 ps 看得到
+    # noeviction：記憶體滿時拒絕寫入（由程式 Fail-Open），不會偷偷刪掉限流計數
+    # 限流計數遺失也無妨，因此不寫入磁碟
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf --maxmemory 128mb --maxmemory-policy noeviction --save "" --appendonly no
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 192m
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }

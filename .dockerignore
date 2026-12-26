@@ -1,0 +1,13 @@
+.git
+node_modules
+.env
+.env.*
+storage
+results
+tests
+docs
+deploy
+*.md
+*.tar
+*.pem
+.DS_Store

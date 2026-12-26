@@ -1,0 +1,28 @@
+:root { color-scheme: light dark; --bg: light-dark(#f6f7f9, #14171c); --panel: light-dark(#fff, #1d2229); --text: light-dark(#1b2027, #e8ebef); --muted: light-dark(#5b6573, #9ba6b4); --line: light-dark(#dce0e6, #323944); --main: light-dark(#1f5fbf, #7fb0ff); --on-main: light-dark(#fff, #10203a); --ok: light-dark(#1d8a5b, #4cc38a); --no: light-dark(#c93a3a, #ff7b72); --skip: light-dark(#a96f00, #e0a93b); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 48px 20px; }
+h1 { margin: 0; font-size: 1.9rem; }
+h2 { margin: 28px 0 0; font-size: 1.15rem; }
+#rule { margin: 12px 0 0; }
+.muted { margin: 0; }
+#rule, .legend, .muted { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+button { min-height: 48px; padding: 0 22px; border: 1px solid var(--main); border-radius: 8px; background: var(--main); color: var(--on-main); font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+button.secondary { background: transparent; color: var(--main); }
+button:active { transform: translateY(1px); }
+button:focus-visible { outline: 3px solid var(--main); outline-offset: 3px; }
+button:disabled { opacity: .5; cursor: default; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; margin: 12px 0 14px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+dl div { padding: 14px 16px; background: var(--panel); }
+dt { color: var(--muted); font-size: .875rem; }
+dd { margin: 0; font-size: 1.6rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+#status { min-height: 1.6em; margin: 0; }
+.log { display: flex; flex-wrap: wrap; gap: 5px; min-height: 18px; margin: 0; padding: 0; list-style: none; }
+.log li, .legend i { width: 18px; height: 18px; border-radius: 4px; }
+.legend { margin-top: 14px; font-size: .875rem; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 12px; vertical-align: -1px; }
+.legend i:first-child { margin-left: 0; }
+.ok { background: var(--ok); } .no { background: var(--no); } .skip { background: var(--skip); }
+.wait { background: var(--line); }
+.log .split, .legend .split { width: 3px; background: var(--muted); }

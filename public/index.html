@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redis Lab｜API 限流比較</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>API 限流比較</h1>
+  <p id="rule">讀取規則中</p>
+  <p class="muted">每次點擊會同時送給兩種演算法，規則相同、各自計數</p>
+  <div class="actions">
+    <button id="one">送出 1 次</button>
+    <button id="burst" class="secondary">連續送出 20 次</button>
+    <button id="edge" class="secondary">自動測試視窗交界</button>
+  </div>
+  <p id="status" role="status"></p>
+  <section id="fixed">
+    <h2>Fixed Window</h2>
+    <p class="muted">時間切成固定的格子，每到交界就重新計數</p>
+    <dl>
+      <div><dt>剩餘次數</dt><dd data-v="remaining">–</dd></div>
+      <div><dt>放行</dt><dd data-v="allowed">0</dd></div>
+      <div><dt>阻擋</dt><dd data-v="blocked">0</dd></div>
+      <div><dt>下一個視窗</dt><dd data-v="reset">–</dd></div>
+    </dl>
+    <ol class="log" aria-label="Fixed Window 請求紀錄"></ol>
+  </section>
+  <section id="sliding">
+    <h2>Sliding Window</h2>
+    <p class="muted">只看從現在往回算的一個視窗，沒有交界</p>
+    <dl>
+      <div><dt>剩餘次數</dt><dd data-v="remaining">–</dd></div>
+      <div><dt>放行</dt><dd data-v="allowed">0</dd></div>
+      <div><dt>阻擋</dt><dd data-v="blocked">0</dd></div>
+      <div><dt>下一個名額</dt><dd data-v="reset">–</dd></div>
+    </dl>
+    <ol class="log" aria-label="Sliding Window 請求紀錄"></ol>
+  </section>
+  <p class="legend"><i class="ok"></i>放行 200 <i class="no"></i>阻擋 429 <i class="skip"></i>未限流（Redis 無法使用） <i class="split"></i>Fixed Window 交界</p>
+  <p class="muted">顯示最近 100 次請求</p>
+</main>
+<script src="app.js" type="module"></script>
+</body>
+</html>
