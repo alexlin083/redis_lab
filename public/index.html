@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Redis Lab｜API 限流比較</title>
+<title>Redis Lab｜API 限流與即時監控</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1>API 限流比較</h1>
+<div>
+  <h1>API 限流與即時監控</h1>
   <p id="rule">讀取規則中</p>
   <p class="muted">每次點擊會同時送給兩種演算法，規則相同、各自計數</p>
   <div class="actions">
@@ -42,7 +43,22 @@
   </section>
   <p class="legend"><i class="ok"></i>放行 200 <i class="no"></i>阻擋 429 <i class="skip"></i>未限流（Redis 無法使用） <i class="split"></i>Fixed Window 交界</p>
   <p class="muted">顯示最近 100 次請求</p>
+</div>
+<div id="live">
+  <h2>即時流量</h2>
+  <p class="muted">所有訪客最近 60 秒，每根長條是 1 秒 · <span id="live-status" role="status">連線中</span></p>
+  <p class="legend"><i class="ok"></i>放行 <i class="no"></i>阻擋</p>
+  <figure id="chart-fixed"><figcaption>Fixed Window <span></span></figcaption><div class="plot"></div></figure>
+  <figure id="chart-sliding"><figcaption>Sliding Window <span></span></figcaption><div class="plot"></div></figure>
+  <details><summary>以表格查看</summary>
+    <table><thead><tr><th>時間</th><th>Fixed 放行</th><th>Fixed 阻擋</th><th>Sliding 放行</th><th>Sliding 阻擋</th></tr></thead><tbody id="rows"></tbody></table>
+  </details>
+  <h2>今日阻擋排行</h2>
+  <p class="muted">兩種演算法合計，IP 已遮罩</p>
+  <ol id="top"></ol>
+</div>
 </main>
 <script src="app.js" type="module"></script>
+<script src="live.js" type="module"></script>
 </body>
 </html>

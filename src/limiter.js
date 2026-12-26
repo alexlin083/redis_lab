@@ -47,10 +47,10 @@ export async function slidingWindow(redis, { scope, id, limit, windowSeconds, no
 
 /**
  * 把限流演算法包成 Express middleware，業務程式不需要知道限流的存在。
- * @param {{redis: object, algorithm: Function, scope: string, rule: {limit: number, windowSeconds: number}, timeoutMs: number}} options 設定。
+ * @param {{redis: object, algorithm: Function, scope: string, rule: {limit: number, windowSeconds: number}, timeoutMs: number, onResult?: Function}} options 設定；onResult 收到每次的結果，失敗不影響請求。
  * @returns {import('express').RequestHandler} middleware。
  */
-export function rateLimiter({ redis, algorithm, scope, rule, timeoutMs }) {
+export function rateLimiter({ redis, algorithm, scope, rule, timeoutMs, onResult }) {
   let lastLog = 0;
   return async (req, res, next) => {
     let result;
@@ -65,6 +65,8 @@ export function rateLimiter({ redis, algorithm, scope, rule, timeoutMs }) {
       res.set('X-RateLimit-Status', 'bypassed');
       return next();
     }
+    // 統計不必等：寫入失敗頂多少算一次，不該拖慢請求
+    onResult?.({ id: req.ip, allowed: result.allowed })?.catch(() => {});
     const resetSeconds = Math.ceil(result.resetMs / 1000);
     res.set({ 'X-RateLimit-Status': 'active', 'X-RateLimit-Limit': String(result.limit), 'X-RateLimit-Remaining': String(result.remaining), 'X-RateLimit-Reset': String(resetSeconds) });
     if (result.allowed) return next();

@@ -1,5 +1,6 @@
 import express from 'express';
 import { ROOT } from './config.js';
+import { recordResult, createStatsStream } from './stats.js';
 import { fixedWindow, rateLimiter, slidingWindow } from './limiter.js';
 
 /**
@@ -25,9 +26,14 @@ export function createApp({ config, redis }) {
 
   // 兩種演算法用同一條規則、各自計數，才能公平比較
   for (const [name, algorithm] of Object.entries({ fixed: fixedWindow, sliding: slidingWindow })) {
-    const limiter = rateLimiter({ redis, algorithm, scope: 'demo', rule: config.rule, timeoutMs: config.redisTimeoutMs });
+    const limiter = rateLimiter({ redis, algorithm, scope: 'demo', rule: config.rule, timeoutMs: config.redisTimeoutMs,
+      onResult: (result) => recordResult(redis, { algorithm: name, ...result }) });
     api.post(`/test/${name}`, limiter, (req, res) => res.json({ ok: true }));
   }
+
+  const stream = createStatsStream({ redis, timeoutMs: 500 });
+  api.get('/stats/stream', stream.handler);
+  app.locals.closeStreams = stream.close;
 
   api.use((req, res) => res.status(404).json({ error: '找不到 API' }));
   app.use('/api', api);

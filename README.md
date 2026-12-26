@@ -28,6 +28,7 @@ docker stop redis-lab-test
 | --- | --- |
 | `src/limiter.js` | Fixed Window 與 Sliding Window 演算法、Express middleware、Fail-Open |
 | `src/redis.js` | 連線、重連、逾時 |
+| `src/stats.js` | 每秒統計、阻擋排行、SSE 推送 |
 | `src/server.js` | 路由 |
 | `tests/limiter.test.js` | 併發、TTL、視窗交界、Redis 故障 |
 
@@ -37,10 +38,12 @@ docker stop redis-lab-test
 | --- | --- | --- | --- |
 | `ratelimit:fixed:{scope}:{ip}:{視窗編號}` | String | 一個視窗 | 該 IP 在這個視窗的請求次數 |
 | `ratelimit:sliding:{scope}:{ip}` | ZSET | 一個視窗 | 該 IP 最近一個視窗內每次放行的時間，最多保留 `RATE_LIMIT` 筆 |
+| `stats:sec:{秒}` | Hash | 120 秒 | 該秒兩種演算法的放行與阻擋次數，即時圖表使用 |
+| `stats:blocked:{日期}` | ZSET | 2 天 | 當天（台北時間）各 IP 被擋次數，最多 1000 名 |
 
 ## 進度
 
 - [x] 第一階段：Fixed Window、Fail-Open、點擊測試頁
 - [x] 第二階段：Sliding Window，與 Fixed Window 並排比較
-- [ ] 第三階段：SSE 即時圖表、Top Blocked IPs（公開頁面遮罩 IP）
+- [x] 第三階段：SSE 即時圖表、Top Blocked IPs（公開頁面遮罩 IP）
 - [ ] 上線：時間待定

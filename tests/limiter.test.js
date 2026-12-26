@@ -6,6 +6,7 @@ import { createClient } from 'redis';
 import { readConfig } from '../src/config.js';
 import { fixedWindow, slidingWindow } from '../src/limiter.js';
 import { openRedis } from '../src/redis.js';
+import { maskIp, readStats, recordResult } from '../src/stats.js';
 import { createApp } from '../src/server.js';
 
 // 需要一個可以隨意寫入的 Redis，位址由 TEST_REDIS_PORT 指定
@@ -118,4 +119,51 @@ test('Redis 連著卻不回應時，逾時後放行', async () => {
     const elapsed = Date.now() - started;
     assert.ok(elapsed >= 90 && elapsed < 600, `${elapsed}ms`);
   } finally { app.close(); client.destroy(); sockets.forEach((s) => s.destroy()); frozen.close(); }
+});
+
+test('IP 遮罩', () => {
+  assert.equal(maskIp('203.0.113.5'), '203.0.*.*');
+  assert.equal(maskIp('::ffff:203.0.113.5'), '203.0.*.*');
+  assert.equal(maskIp('2001:b011:7000::1'), '2001:b011:*');
+});
+
+test('統計：每秒次數與阻擋排行', async () => {
+  const now = Date.UTC(2001, 0, 1) + process.pid * 1000;
+  const hit = (id, allowed) => recordResult(redis, { algorithm: 'sliding', id, allowed, now });
+  await redis.del('stats:blocked:2001-01-01');
+  await Promise.all([hit('a', true), hit('a', false), hit('b', false), hit('b', false)]);
+  const { seconds, top } = await readStats(redis, now + 1000);
+  assert.equal(seconds.length, 60);
+  assert.deepEqual(seconds[58], [0, 0, 1, 3]);
+  assert.deepEqual(top.map((row) => [row.value, row.score]), [['b', 2], ['a', 1]]);
+});
+
+/** 讀取 SSE 的第一筆資料。 */
+async function firstEvent(url, headers) {
+  const controller = new AbortController();
+  const response = await fetch(`${url}/api/stats/stream`, { headers, signal: controller.signal });
+  const { value } = await response.body.getReader().read();
+  return { type: response.headers.get('content-type'), text: Buffer.from(value).toString(), stop: () => controller.abort() };
+}
+
+test('SSE：推送統計、不外洩完整 IP、限制每個 IP 的連線數', async () => {
+  const app = await serve(redis, { BEHIND_PROXY: 'true' });
+  const headers = { 'X-Forwarded-For': '198.51.100.77' };
+  const streams = [];
+  try {
+    await redis.zIncrBy(`stats:blocked:${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format()}`, 1e6, '198.51.100.77');
+    for (let i = 0; i < 5; i += 1) streams.push(await firstEvent(app.url, headers));
+    assert.match(streams[0].type, /^text\/event-stream/);
+    const data = JSON.parse(streams[0].text.slice(6));
+    assert.deepEqual([data.redis, data.top[0].ip, data.top[0].you], [true, '198.51.*.*', true]);
+    assert.ok(!streams[0].text.includes('198.51.100.77'));
+    assert.equal((await fetch(`${app.url}/api/stats/stream`, { headers })).status, 503);
+  } finally { streams.forEach((s) => s.stop()); app.close(); }
+});
+
+test('SSE：Redis 斷線時連線仍在，並回報狀態', async () => {
+  const client = openRedis({ host: '127.0.0.1', port: 1 });
+  const app = await serve(client);
+  let stream;
+  try { stream = await firstEvent(app.url); assert.equal(stream.text, 'data: {"redis":false}\n\n'); } finally { stream?.stop(); app.close(); client.destroy(); }
 });
