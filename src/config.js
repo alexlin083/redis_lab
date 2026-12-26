@@ -22,6 +22,8 @@ function positiveInt(source, name, fallback) {
  */
 export function readConfig(source = process.env) {
   return {
+    version: source.APP_VERSION || null,
+    commit: source.APP_COMMIT || null,
     // 只有正式站前面有 Caddy，才能相信它提供的 X-Forwarded-For
     behindProxy: source.BEHIND_PROXY === 'true',
     port: positiveInt(source, 'PORT', 3200),

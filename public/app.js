@@ -116,6 +116,7 @@ try {
   const setup = await (await fetch('api/setup')).json();
   clockOffset = setup.now - (before + Date.now()) / 2;
   rule = setup.rule;
+  $('version').textContent = `版本：${setup.version ?? '本機開發版'}`;
   $('rule').textContent = `每個 IP 每 ${rule.windowSeconds} 秒最多 ${rule.limit} 次`;
   NAMES.forEach((name) => show(name, 'remaining', rule.limit));
   document.querySelectorAll('button').forEach((button) => { button.disabled = false; });

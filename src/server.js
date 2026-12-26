@@ -22,7 +22,7 @@ export function createApp({ config, redis }) {
   const api = express.Router();
   // Redis 斷線時網站仍可服務，所以 ok 一律為 true，另外回報 Redis 狀態
   api.get('/health', (req, res) => res.json({ ok: true, redis: redis.isReady }));
-  api.get('/setup', (req, res) => res.json({ rule: config.rule, now: Date.now() }));
+  api.get('/setup', (req, res) => res.json({ rule: config.rule, version: config.version, now: Date.now() }));
 
   // 兩種演算法用同一條規則、各自計數，才能公平比較
   for (const [name, algorithm] of Object.entries({ fixed: fixedWindow, sliding: slidingWindow })) {

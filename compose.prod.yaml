@@ -1,0 +1,11 @@
+# 正式站追加設定：網站加入 helpdesk 的 Docker 網路，讓現有的 Caddy 找得到；Redis 不加入，其他專案連不到
+services:
+  redis-lab:
+    environment:
+      # 前面有 Caddy，由它提供訪客的真實 IP
+      BEHIND_PROXY: "true"
+    networks: [default, helpdesk]
+networks:
+  helpdesk:
+    external: true
+    name: helpdesk_default

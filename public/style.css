@@ -45,3 +45,4 @@ th:first-child, td:first-child { text-align: left; }
 #top .you { font-weight: 650; }
 @media (min-width: 1100px) { main { grid-template-columns: 1fr 1fr; max-width: 1280px; } }
 main > div { min-width: 0; }
+footer { padding: 0 20px 32px; color: var(--muted); font-size: .875rem; text-align: center; }

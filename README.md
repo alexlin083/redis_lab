@@ -49,4 +49,4 @@ docker stop redis-lab-test
 - [x] 第二階段：Sliding Window，與 Fixed Window 並排比較
 - [x] 第三階段：SSE 即時圖表、Top Blocked IPs（公開頁面遮罩 IP）
 - [x] Sliding Window 改用 Lua Script
-- [ ] 上線：時間待定
+- [ ] 上線：見 [部署說明](docs/部署說明.md)

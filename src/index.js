@@ -7,7 +7,7 @@ const redis = openRedis(config.redis);
 const app = createApp({ config, redis });
 const server = app.listen(config.port, (error) => {
   if (error) throw error;
-  console.log(JSON.stringify({ event: 'server.started', port: config.port, rule: config.rule }));
+  console.log(JSON.stringify({ event: 'server.started', version: config.version, commit: config.commit, port: config.port, rule: config.rule }));
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
