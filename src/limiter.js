@@ -28,21 +28,9 @@ export async function fixedWindow(redis, { scope, id, limit, windowSeconds, now 
 export async function slidingWindow(redis, { scope, id, limit, windowSeconds, now = Date.now() }) {
   const windowMs = windowSeconds * 1000;
   const key = `ratelimit:sliding:${scope}:${id}`;
-  const member = randomUUID();
-  // 先寫入再計數，並包在 MULTI 裡。若改成「先查次數、再決定要不要寫入」，
-  // 同時到達的請求會在寫入前都看到還有名額，結果全部放行（Race Condition）。
-  const [, , count, [oldest]] = await redis.multi()
-    .zRemRangeByScore(key, '-inf', now - windowMs)
-    .zAdd(key, { score: now, value: member })
-    .zCard(key)
-    .zRangeWithScores(key, 0, 0)
-    .pExpire(key, windowMs)
-    .exec();
-  const allowed = count <= limit;
-  // 被擋下的請求不佔名額，所以收回自己那一筆；否則一直點的人永遠等不到名額。
-  // 不必等結果：同一條連線的指令會依序執行，收回一定早於下一次檢查。
-  if (!allowed) redis.zRem(key, member).catch(() => {});
-  return { allowed, limit, remaining: Math.max(0, limit - count), resetMs: Math.max(0, oldest.score + windowMs - now) };
+  // 檢查與寫入都在 sliding-window.lua 裡一次完成，中間不會插入其他請求
+  const result = await redis.slidingWindow(key, now, windowMs, limit, randomUUID());
+  return { ...result, limit };
 }
 
 /**

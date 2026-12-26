@@ -1,4 +1,5 @@
 import { createClient } from 'redis';
+import { scripts } from './scripts.js';
 
 /**
  * 建立 Redis 連線，斷線時在背景持續重連。
@@ -8,6 +9,7 @@ import { createClient } from 'redis';
 export function openRedis({ host, port, password }) {
   const client = createClient({
     password,
+    scripts,
     // 預設會把斷線期間的指令排隊等重連，請求就會卡住；關閉後立刻失敗，才能馬上放行
     disableOfflineQueue: true,
     socket: { host, port, connectTimeout: 1000, reconnectStrategy: (retries) => Math.min(100 * 2 ** Math.min(retries, 6), 3000) },

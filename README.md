@@ -27,6 +27,8 @@ docker stop redis-lab-test
 | 檔案 | 內容 |
 | --- | --- |
 | `src/limiter.js` | Fixed Window 與 Sliding Window 演算法、Express middleware、Fail-Open |
+| `src/sliding-window.lua` | Sliding Window 的原子檢查與寫入 |
+| `src/scripts.js` | 把 Lua Script 註冊成 Redis 指令 |
 | `src/redis.js` | 連線、重連、逾時 |
 | `src/stats.js` | 每秒統計、阻擋排行、SSE 推送 |
 | `src/server.js` | 路由 |
@@ -46,4 +48,5 @@ docker stop redis-lab-test
 - [x] 第一階段：Fixed Window、Fail-Open、點擊測試頁
 - [x] 第二階段：Sliding Window，與 Fixed Window 並排比較
 - [x] 第三階段：SSE 即時圖表、Top Blocked IPs（公開頁面遮罩 IP）
+- [x] Sliding Window 改用 Lua Script
 - [ ] 上線：時間待定

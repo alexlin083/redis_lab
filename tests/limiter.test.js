@@ -6,6 +6,7 @@ import { createClient } from 'redis';
 import { readConfig } from '../src/config.js';
 import { fixedWindow, slidingWindow } from '../src/limiter.js';
 import { openRedis } from '../src/redis.js';
+import { scripts } from '../src/scripts.js';
 import { maskIp, readStats, recordResult } from '../src/stats.js';
 import { createApp } from '../src/server.js';
 
@@ -13,7 +14,7 @@ import { createApp } from '../src/server.js';
 const port = Number(process.env.TEST_REDIS_PORT || 6390);
 const scope = `test-${process.pid}`;
 let redis;
-before(async () => { redis = createClient({ socket: { host: '127.0.0.1', port, reconnectStrategy: false } }); redis.on('error', () => {}); await redis.connect(); });
+before(async () => { redis = createClient({ scripts, socket: { host: '127.0.0.1', port, reconnectStrategy: false } }); redis.on('error', () => {}); await redis.connect(); });
 after(async () => {
   if (!redis?.isReady) return;
   for await (const keys of redis.scanIterator({ MATCH: `ratelimit:*:${scope}:*` })) if (keys.length) await redis.del(keys);
@@ -78,6 +79,29 @@ test('Sliding：名額逐一恢復，被擋下的請求不佔名額', async () =
   assert.deepEqual([blocked.allowed, blocked.resetMs], [false, 1]);
   assert.equal((await hit(60_000)).allowed, true);
   assert.equal((await hit(60_001)).allowed, false);
+});
+
+test('Sliding：被擋下的請求不會害同時到達的下一個請求被誤擋', async () => {
+  const start = 60_000 * 4000;
+  const hit = (offset) => slidingWindow(redis, { scope, id: 'misblock', limit: 1, windowSeconds: 60, now: start + offset });
+  await hit(0);
+  // 前一個請求還差 1 毫秒所以被擋，後一個剛好等到名額
+  const [early, onTime] = await Promise.all([hit(59_999), hit(60_000)]);
+  assert.deepEqual([early.allowed, onTime.allowed], [false, true]);
+});
+
+test('Sliding：Redis 忘記腳本後（例如重啟）仍能運作', async () => {
+  await redis.scriptFlush();
+  assert.equal((await slidingWindow(redis, { scope, id: 'noscript', limit: 1, windowSeconds: 60 })).allowed, true);
+});
+
+test('Redis 記憶體滿時，兩種演算法都拒絕寫入', async () => {
+  await redis.configSet('maxmemory', '1');
+  try {
+    const options = { scope, id: 'oom', limit: 1, windowSeconds: 60 };
+    await assert.rejects(fixedWindow(redis, options));
+    await assert.rejects(slidingWindow(redis, options), /OOM/);
+  } finally { await redis.configSet('maxmemory', '0'); }
 });
 
 test('超過上限回 429；經過代理時以真實 IP 計數', async () => {
