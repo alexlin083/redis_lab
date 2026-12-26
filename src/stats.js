@@ -16,8 +16,8 @@ const rankKey = (now) => `stats:blocked:${DAY.format(now)}`;
  */
 export function maskIp(ip) {
   const v4 = ip.replace(/^::ffff:/i, '');
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) return `${v4.split('.').slice(0, 2).join('.')}.*.*`;
-  return `${ip.split(':').slice(0, 2).join(':')}:*`;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) return `${v4.split('.').slice(0, 2).join('.')}.x.x`;
+  return `${ip.split(':').slice(0, 2).join(':')}:x`;
 }
 
 /**

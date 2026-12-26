@@ -122,9 +122,9 @@ test('Redis 連著卻不回應時，逾時後放行', async () => {
 });
 
 test('IP 遮罩', () => {
-  assert.equal(maskIp('203.0.113.5'), '203.0.*.*');
-  assert.equal(maskIp('::ffff:203.0.113.5'), '203.0.*.*');
-  assert.equal(maskIp('2001:b011:7000::1'), '2001:b011:*');
+  assert.equal(maskIp('203.0.113.5'), '203.0.x.x');
+  assert.equal(maskIp('::ffff:203.0.113.5'), '203.0.x.x');
+  assert.equal(maskIp('2001:b011:7000::1'), '2001:b011:x');
 });
 
 test('統計：每秒次數與阻擋排行', async () => {
@@ -155,7 +155,7 @@ test('SSE：推送統計、不外洩完整 IP、限制每個 IP 的連線數', a
     for (let i = 0; i < 5; i += 1) streams.push(await firstEvent(app.url, headers));
     assert.match(streams[0].type, /^text\/event-stream/);
     const data = JSON.parse(streams[0].text.slice(6));
-    assert.deepEqual([data.redis, data.top[0].ip, data.top[0].you], [true, '198.51.*.*', true]);
+    assert.deepEqual([data.redis, data.top[0].ip, data.top[0].you], [true, '198.51.x.x', true]);
     assert.ok(!streams[0].text.includes('198.51.100.77'));
     assert.equal((await fetch(`${app.url}/api/stats/stream`, { headers })).status, 503);
   } finally { streams.forEach((s) => s.stop()); app.close(); }
